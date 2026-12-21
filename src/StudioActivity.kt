@@ -149,11 +149,11 @@ class StudioActivity : Activity() {
         eng.addView(Button(this).apply { text = "Power engine"; setOnClickListener { startPower() } })
         eng.addView(Button(this).apply {
             text = "Basic engine"
-            setOnClickListener { startForegroundService(Intent(this@MainActivity, FxService::class.java)) }
+            setOnClickListener { startForegroundService(Intent(this@StudioActivity, FxService::class.java)) }
         })
         eng.addView(Button(this).apply {
             text = "Stop"
-            setOnClickListener { stopService(Intent(this@MainActivity, FxService::class.java)) }
+            setOnClickListener { stopService(Intent(this@StudioActivity, FxService::class.java)) }
         })
         box.addView(HorizontalScrollView(this).apply { addView(eng) })
         box.addView(label("Power engine = strongest effects (asks for audio-capture permission). After starting, restart the song once. Basic engine uses only Android built-in effects.", 13f))
