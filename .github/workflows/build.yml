@@ -27,11 +27,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon -Dorg.gradle.jvmargs=-Xmx2g -PappRepo=${{ github.repository }} -PappVersion=${{ github.event.release.tag_name }} -PappCode=$(date +%s)
+      - name: Build signed APK
+        env:
+          APP_REPO: ${{ github.repository }}
+          APP_VERSION: ${{ github.event.release.tag_name || 'v6.0' }}
+        run: gradle assembleDebug --no-daemon -Dorg.gradle.jvmargs=-Xmx2g -PappRepo="$APP_REPO" -PappVersion="$APP_VERSION" -PappCode="$(date +%s)"
       - uses: actions/upload-artifact@v4
         with:
           name: SoundSphere-apk
           path: build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Attach the APK to the release
         if: github.event_name == 'release'
         env:
