@@ -32,15 +32,25 @@ jobs:
           APP_REPO: ${{ github.repository }}
           APP_VERSION: ${{ github.event.release.tag_name || 'v6.0' }}
         run: gradle assembleDebug --no-daemon -Dorg.gradle.jvmargs=-Xmx2g -PappRepo="$APP_REPO" -PappVersion="$APP_VERSION" -PappCode="$(date +%s)"
+      - name: Stage signed APK
+        run: |
+          shopt -s nullglob
+          apks=(build/outputs/apk/debug/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Expected exactly one debug APK, found ${#apks[@]}"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "${apks[0]}" dist/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SoundSphere-apk
-          path: build/outputs/apk/debug/app-debug.apk
+          path: dist/app-debug.apk
           if-no-files-found: error
       - name: Attach the APK to the release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/outputs/apk/debug/app-debug.apk SoundSphere.apk
+          cp dist/app-debug.apk SoundSphere.apk
           gh release upload "${{ github.event.release.tag_name }}" SoundSphere.apk --clobber
