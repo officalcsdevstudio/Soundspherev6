@@ -4,7 +4,7 @@ plugins {
 }
 
 // The GitHub workflow passes these in; the fallbacks keep local builds working.
-val appVersion = ((project.findProperty("appVersion") as String?) ?: "").removePrefix("v").ifBlank { "6.0" }
+val appVersion = ((project.findProperty("appVersion") as String?) ?: "").removePrefix("v").ifBlank { "6.1" }
 val appCode = ((project.findProperty("appCode") as String?) ?: "").toIntOrNull() ?: 6
 val appRepo = (project.findProperty("appRepo") as String?) ?: ""
 

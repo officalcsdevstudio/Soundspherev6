@@ -76,6 +76,8 @@ class FxService : Service() {
     private var ourSession = -1
     private var lastNote = ""
     private var lastCfg = ""
+    private val seenCfg = HashSet<String>()
+    private var noMute = 0
     private var autoMute = 1
     private var activeSec = 0
     private var deadSec = 0
@@ -98,6 +100,7 @@ class FxService : Service() {
         if (!::sp.isInitialized || m == lastNote) return
         lastNote = m
         val old = (sp.getString("diag", "") ?: "").split("\n").filter { it.isNotEmpty() }
+        if (old.contains(m.take(220))) return
         sp.edit().putString("diag", (old + m.take(220)).takeLast(18).joinToString("\n")).apply()
     }
 
@@ -188,7 +191,9 @@ class FxService : Service() {
                 .build()
             ourSession = trk.audioSessionId
             fast = trk.performanceMode == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY
-            autoMute = if (fast) 3 else 1; activeSec = 0; deadSec = 0; sw = 0; globalBad = false
+            autoMute = 3; activeSec = 0; deadSec = 0; sw = 0; globalBad = false; noMute = 0
+            sp.edit().remove("advBad").apply()
+            note("mute plan: auto = app sessions + global mix (fastTrack=$fast)")
             note("capture ok: rate=$sr burst=$fpb fastTrack=${trk.performanceMode == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY} ourSession=$ourSession")
             proj = mp
             power = true
@@ -253,9 +258,18 @@ class FxService : Service() {
     private fun watch() {
         if (!power || sp.getInt("mute", 4) != 4) return
         val flowing = lvIn >= 4
+        if (chains.isEmpty() && flowing) noMute++ else noMute = 0
+        if (noMute >= 8) {
+            noMute = 0
+            note("auto: nothing could silence the original app on this phone, switched to Basic")
+            sp.edit().putInt("advBad", 1).apply()
+            stopPower()
+            refresh()
+            return
+        }
         if (autoMute == 1) {
             if (flowing) activeSec++
-            if (activeSec >= 6 && fast && !globalBad && chains.keys.none { it != 0 }) {
+            if (activeSec >= 6 && !globalBad && chains.keys.none { it != 0 }) {
                 autoMute = 3; sw = 0; deadSec = 0
                 note("auto: no app session found, adding global mix")
                 refresh()
@@ -354,7 +368,8 @@ class FxService : Service() {
                 val t = c.toString()
                 var sid = try { c.javaClass.getMethod("getSessionId").invoke(c) as Int } catch (e: Throwable) { 0 }
                 if (sid <= 0) sid = Regex("(?i)session\\s*id\\s*[:=]\\s*(\\d+)").find(t)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-                if (t != lastCfg) { lastCfg = t; note("player: $t") }
+                val sig = t.replace(Regex("piid:\\d+"), "").replace("  ", " ").take(150)
+                if (seenCfg.size < 4 && seenCfg.add(sig)) note("player: $sig")
                 if (sid > 0 && sid != ourSession) ids.add(sid)
             }
             for (s in ids) if (!chains.containsKey(s)) attach(s)

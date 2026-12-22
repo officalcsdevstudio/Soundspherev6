@@ -342,7 +342,7 @@ class MainActivity : Activity() {
             pending -> { titleTv.text = "Starting…"; subTv.text = "Setting things up for you" }
             up -> {
                 titleTv.text = "Amplifier is on"
-                subTv.text = if (adv) "Advanced is on and tuned automatically. If your music was already playing, pause and play it once." else "Basic engine is running."
+                subTv.text = if (adv) "Advanced is on and tuned automatically. If your music was already playing, pause and play it once." else if (sp.getInt("advBad", 0) == 1) "Advanced mode is not supported on this phone, so Basic is on." else "Basic engine is running."
             }
             else -> { titleTv.text = "Amplifier is off"; subTv.text = "Tap the button to turn it on" }
         }
